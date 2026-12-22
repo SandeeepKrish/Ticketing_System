@@ -49,3 +49,32 @@ export const STATUS_SELECT_GROUPS = [
   { label: 'Pending', options: ['Awaiting Information', 'On Hold'] },
   { label: 'Completed', options: ['Resolved', 'Closed'] },
 ];
+
+export const USER_MENU_OPTIONS = [
+  { key: 'dashboard', label: 'Dashboard', description: 'Summary cards and recent tickets', path: '/dashboard' },
+  { key: 'my_tickets', label: 'My Tickets', description: 'Tickets created by the user', path: '/my-tickets' },
+  { key: 'assigned_tasks', label: 'Assigned Tasks', description: 'Tickets assigned to or claimed by the user', path: '/assigned-tasks' },
+  { key: 'department_tickets', label: 'Department Tickets', description: 'Shared queue for the linked department', path: '/department-tickets' },
+  { key: 'create_ticket', label: 'Create Ticket', description: 'Raise new support tickets' },
+  { key: 'profile', label: 'Profile', description: 'View account details and change password', path: '/profile' },
+];
+
+export const ALL_USER_MENU_KEYS = USER_MENU_OPTIONS.map((m) => m.key);
+
+export const hasMenu = (user, key) => {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (!Array.isArray(user.allowedMenus)) return true; // legacy users default to full access
+  return user.allowedMenus.includes(key);
+};
+
+export const firstAllowedUserRoute = (user) => {
+  if (!user) return '/login';
+  if (user.role === 'admin') return '/admin';
+  for (const m of USER_MENU_OPTIONS) {
+    if (!m.path) continue;
+    if (m.key === 'department_tickets' && !user.department) continue;
+    if (hasMenu(user, m.key)) return m.path;
+  }
+  return null;
+};

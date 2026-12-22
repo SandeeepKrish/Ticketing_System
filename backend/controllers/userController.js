@@ -4,7 +4,9 @@ const asyncHandler = require('../utils/asyncHandler');
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const str = (v) => (typeof v === 'string' ? v : '');
-const FIELDS = ['name', 'email', 'role', 'department', 'designation', 'phone', 'isActive'];
+const FIELDS = ['name', 'email', 'role', 'department', 'designation', 'phone', 'isActive', 'allowedMenus'];
+const { USER_MENUS } = require('../utils/constants');
+const normalizeMenus = (v) => [...new Set((Array.isArray(v) ? v : USER_MENUS).filter((m) => USER_MENUS.includes(m)))];
 
 exports.list = asyncHandler(async (req, res) => {
   const q = req.query;
@@ -21,8 +23,13 @@ exports.list = asyncHandler(async (req, res) => {
 });
 
 exports.create = asyncHandler(async (req, res) => {
-  const { name, username, password, email, role, department, designation, phone } = req.body;
-  const user = await User.create({ name, username, password, email, role, department: department || null, designation, phone });
+  const { name, username, password, email, role, department, designation, phone, allowedMenus } = req.body;
+  const user = await User.create({
+    name, username, password, email, role,
+    department: department || null,
+    designation, phone,
+    allowedMenus: role === 'admin' ? [...USER_MENUS] : normalizeMenus(allowedMenus),
+  });
   res.status(201).json({ user: await user.populate('department', 'name') });
 });
 
@@ -40,8 +47,12 @@ exports.update = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'You cannot deactivate or change the role of your own account' });
   }
   FIELDS.forEach((k) => {
-    if (req.body[k] !== undefined) user[k] = k === 'department' ? req.body[k] || null : req.body[k];
+    if (req.body[k] === undefined) return;
+    if (k === 'department') user[k] = req.body[k] || null;
+    else if (k === 'allowedMenus') user[k] = normalizeMenus(req.body[k]);
+    else user[k] = req.body[k];
   });
+  if (user.role === 'admin') user.allowedMenus = [...USER_MENUS];
   if (req.body.password) user.password = req.body.password; // admin password reset (re-hashed by the model hook)
   await user.save();
   res.json({ user: await user.populate('department', 'name') });

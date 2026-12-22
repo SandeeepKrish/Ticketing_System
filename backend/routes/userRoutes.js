@@ -3,6 +3,7 @@ const { body, param } = require('express-validator');
 const validate = require('../middleware/validate');
 const { protect, adminOnly } = require('../middleware/auth');
 const c = require('../controllers/userController');
+const { USER_MENUS } = require('../utils/constants');
 
 router.use(protect, adminOnly);
 
@@ -19,6 +20,8 @@ const rules = (create) => {
     body('role').optional().isIn(['admin', 'user']).withMessage('Invalid role'),
     body('department').optional({ values: 'falsy' }).isMongoId().withMessage('Invalid department'),
     body('isActive').optional().isBoolean().withMessage('Invalid status').toBoolean(),
+    body('allowedMenus').optional().isArray().withMessage('Invalid menu permissions'),
+    body('allowedMenus.*').isIn(USER_MENUS).withMessage('Invalid menu option'),
   ];
 };
 const id = param('id').isMongoId().withMessage('Invalid user id');

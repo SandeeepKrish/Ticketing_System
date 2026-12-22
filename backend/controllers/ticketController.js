@@ -24,6 +24,9 @@ const isId = (v) => typeof v === 'string' && mongoose.isValidObjectId(v);
 const isDeptMember = (ticket, user) =>
   Boolean(user?.department && ticket?.department && idOf(user.department) === idOf(ticket.department));
 
+const hasMenu = (user, key) =>
+  user?.role === 'admin' || !Array.isArray(user?.allowedMenus) || user.allowedMenus.includes(key);
+
 // Ownership rule enforced on the server: admin, creator, assignee, or member of the ticket's department.
 const canAccess = (ticket, user) =>
   user.role === 'admin' ||
@@ -183,6 +186,10 @@ async function loadDetail(id, user) {
 }
 
 exports.create = asyncHandler(async (req, res) => {
+  if (!hasMenu(req.user, 'create_ticket')) {
+    removeFiles(req.files);
+    return res.status(403).json({ message: 'You do not have permission to create tickets' });
+  }
   const { subject, description, department, priority } = req.body;
   const dept = await Department.findOne({ _id: department, isActive: true });
   if (!dept) {
@@ -214,6 +221,16 @@ exports.list = asyncHandler(async (req, res) =>
 );
 
 exports.myTickets = asyncHandler(async (req, res) => {
+  const scope = req.query.scope;
+  if (scope === 'department' && !hasMenu(req.user, 'department_tickets')) {
+    return res.status(403).json({ message: 'You do not have access to Department Tickets' });
+  }
+  if (scope === 'assigned' && !hasMenu(req.user, 'assigned_tasks')) {
+    return res.status(403).json({ message: 'You do not have access to Assigned Tasks' });
+  }
+  if (scope !== 'department' && scope !== 'assigned' && !hasMenu(req.user, 'my_tickets') && !hasMenu(req.user, 'dashboard')) {
+    return res.status(403).json({ message: 'You do not have access to My Tickets' });
+  }
   const filter = buildFilter(req.query);
   const countFilter = buildFilter(req.query, { skipStatus: true });
   if (req.query.scope === 'department') {

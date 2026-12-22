@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import api, { errMsg } from '../services/api';
 import { useAuth } from '../store/AuthContext';
 import { useUI } from '../store/UIContext';
-import { PRIORITIES, STATUS_SELECT_GROUPS, STATUS_TABS } from '../utils/constants';
+import { hasMenu, PRIORITIES, STATUS_SELECT_GROUPS, STATUS_TABS } from '../utils/constants';
 import { downloadTicketsCsv } from '../utils/csv';
 import TicketTable from './TicketTable';
 import { PageHeader, Pagination } from './ui';
@@ -131,10 +131,17 @@ export default function TicketsView({ mode = 'admin', fixedStatus, title, subtit
   };
 
   const scopeOptions = [
-    ['created', 'Created by me'],
-    ['assigned', 'Assigned Tasks'],
-    ...(user?.department ? [['department', `${user.department.name || 'My'} department`]] : []),
+    ...(hasMenu(user, 'my_tickets') ? [['created', 'Created by me']] : []),
+    ...(hasMenu(user, 'assigned_tasks') ? [['assigned', 'Assigned Tasks']] : []),
+    ...(user?.department && hasMenu(user, 'department_tickets') ? [['department', `${user.department.name || 'My'} department`]] : []),
   ];
+
+  const canCreate = admin || hasMenu(user, 'create_ticket');
+
+  useEffect(() => {
+    if (mode !== 'my' || !scopeOptions.length) return;
+    if (!scopeOptions.some(([k]) => k === scope)) setScope(scopeOptions[0][0]);
+  }, [mode, scope, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const emptyHint = !hasFilters && !admin
     ? effectiveScope === 'department'
@@ -148,10 +155,10 @@ export default function TicketsView({ mode = 'admin', fixedStatus, title, subtit
     <>
       <PageHeader title={title} subtitle={subtitle}>
         <button className="btn-secondary" onClick={exportCsv}><Download size={16} /> Export CSV</button>
-        {!admin && <button className="btn-primary" onClick={openCreate}><Plus size={16} /> Create ticket</button>}
+        {!admin && canCreate && <button className="btn-primary" onClick={openCreate}><Plus size={16} /> Create ticket</button>}
       </PageHeader>
 
-      {mode === 'my' && (
+      {mode === 'my' && scopeOptions.length > 1 && (
         <div className="mb-4 inline-flex flex-wrap rounded-lg border border-slate-200 bg-white p-1 text-sm">
           {scopeOptions.map(([k, l]) => (
             <button key={k} onClick={() => { setScope(k); setPage(1); }}

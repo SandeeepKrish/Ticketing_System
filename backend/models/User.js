@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { USER_MENUS } = require('../utils/constants');
 
 const userSchema = new mongoose.Schema(
   {
@@ -12,6 +13,7 @@ const userSchema = new mongoose.Schema(
     designation: { type: String, trim: true, maxlength: 100, default: '' },
     phone: { type: String, trim: true, maxlength: 20, default: '' },
     isActive: { type: Boolean, default: true, index: true },
+    allowedMenus: { type: [String], enum: USER_MENUS, default: () => [...USER_MENUS] },
     lastLogin: Date,
   },
   { timestamps: true }

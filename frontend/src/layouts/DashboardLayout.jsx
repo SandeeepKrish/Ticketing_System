@@ -10,6 +10,7 @@ import { useUI } from '../store/UIContext';
 import NotificationBell from '../components/NotificationBell';
 import CreateTicketModal from '../components/CreateTicketModal';
 import Footer from '../components/Footer';
+import { hasMenu } from '../utils/constants';
 import { initials } from '../utils/format';
 
 const ADMIN_NAV = [
@@ -29,11 +30,12 @@ const ADMIN_NAV = [
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 const USER_NAV = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/my-tickets', label: 'My Tickets', icon: Ticket },
-  { to: '/assigned-tasks', label: 'Assigned Tasks', icon: ClipboardCheck },
-  { action: 'create', label: 'Create Ticket', icon: PlusCircle },
-  { to: '/profile', label: 'Profile', icon: UserCircle },
+  { key: 'dashboard', to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { key: 'my_tickets', to: '/my-tickets', label: 'My Tickets', icon: Ticket },
+  { key: 'assigned_tasks', to: '/assigned-tasks', label: 'Assigned Tasks', icon: ClipboardCheck },
+  { key: 'department_tickets', to: '/department-tickets', label: 'Department Tickets', icon: Building2, needsDept: true },
+  { key: 'create_ticket', action: 'create', label: 'Create Ticket', icon: PlusCircle },
+  { key: 'profile', to: '/profile', label: 'Profile', icon: UserCircle },
 ];
 
 export default function DashboardLayout() {
@@ -45,19 +47,23 @@ export default function DashboardLayout() {
   const admin = user.role === 'admin';
   const items = admin
     ? ADMIN_NAV
-    : [
-        USER_NAV[0],
-        USER_NAV[1],
-        USER_NAV[2],
-        ...(user.department ? [{ to: '/department-tickets', label: 'Department Tickets', icon: Building2 }] : []),
-        USER_NAV[3],
-        USER_NAV[4],
-      ];
+    : USER_NAV.filter((it) => hasMenu(user, it.key) && (!it.needsDept || Boolean(user.department)));
+
+  const searchTarget = admin
+    ? '/admin/tickets'
+    : hasMenu(user, 'my_tickets')
+      ? '/my-tickets'
+      : hasMenu(user, 'assigned_tasks')
+        ? '/assigned-tasks'
+        : hasMenu(user, 'department_tickets') && user.department
+          ? '/department-tickets'
+          : null;
 
   const doLogout = async () => { await logout(); nav('/login'); };
   const search = (e) => {
     e.preventDefault();
-    nav(`${admin ? '/admin/tickets' : '/my-tickets'}?search=${encodeURIComponent(q.trim())}`);
+    if (!searchTarget) return;
+    nav(`${searchTarget}?search=${encodeURIComponent(q.trim())}`);
   };
 
   const linkCls = ({ isActive }) =>
@@ -92,12 +98,16 @@ export default function DashboardLayout() {
       <div className="flex min-h-screen flex-col lg:pl-64">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6">
           <button className="icon-btn lg:hidden" onClick={() => setMenu(true)} aria-label="Open menu"><Menu size={20} /></button>
-          <form onSubmit={search} className="relative hidden max-w-sm flex-1 sm:block">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input className="input bg-slate-50 pl-9" placeholder="Find a ticket by ID or subject" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Quick ticket search" />
-          </form>
+          {searchTarget && (
+            <form onSubmit={search} className="relative hidden max-w-sm flex-1 sm:block">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input className="input bg-slate-50 pl-9" placeholder="Find a ticket by ID or subject" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Quick ticket search" />
+            </form>
+          )}
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <button className="btn-primary !px-3 sm:!px-4" onClick={openCreate}><Plus size={16} /><span className="hidden sm:inline">Create ticket</span></button>
+            {admin && (
+              <button className="btn-primary !px-3 sm:!px-4" onClick={openCreate}><Plus size={16} /><span className="hidden sm:inline">Create ticket</span></button>
+            )}
             <Link to="/contact" className="icon-btn h-9 w-auto gap-1.5 px-2 text-sm font-medium" title="Contact us"><Phone size={17} /><span className="hidden md:inline">Contact us</span></Link>
             <NotificationBell />
             <div className="ml-1 flex items-center gap-2 border-l border-slate-200 pl-3">

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import logo from '../../assets/logo.png';
 import { useAuth } from '../../store/AuthContext';
 import { errMsg } from '../../services/api';
+import { firstAllowedUserRoute } from '../../utils/constants';
 import { Spinner } from '../../components/ui';
 import Footer from '../../components/Footer';
 
@@ -16,7 +17,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  if (user) return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+  if (user) return <Navigate to={firstAllowedUserRoute(user) || '/no-access'} replace />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -25,7 +26,7 @@ export default function Login() {
     try {
       const u = await login(f.username.trim(), f.password);
       toast.success(`Welcome, ${u.name}`);
-      nav(u.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
+      nav(firstAllowedUserRoute(u) || '/no-access', { replace: true });
     } catch (err) { setError(errMsg(err, 'Unable to sign in')); } finally { setBusy(false); }
   };
 

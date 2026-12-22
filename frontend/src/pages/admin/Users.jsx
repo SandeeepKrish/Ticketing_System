@@ -3,9 +3,10 @@ import { KeyRound, Pencil, Plus, Power, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import api, { errMsg } from '../../services/api';
 import { ConfirmDialog, Empty, Field, Loading, Modal, PageHeader, Spinner } from '../../components/ui';
+import { ALL_USER_MENU_KEYS, USER_MENU_OPTIONS } from '../../utils/constants';
 import { fmtDate, initials } from '../../utils/format';
 
-const BLANK = { name: '', username: '', email: '', password: '', role: 'user', department: '', designation: '', phone: '' };
+const BLANK = { name: '', username: '', email: '', password: '', role: 'user', department: '', designation: '', phone: '', allowedMenus: [...ALL_USER_MENU_KEYS] };
 
 function UserForm({ open, onClose, user, departments, onSaved }) {
   const edit = !!user;
@@ -16,10 +17,33 @@ function UserForm({ open, onClose, user, departments, onSaved }) {
   useEffect(() => {
     if (!open) return;
     setErr({});
-    setF(user ? { ...BLANK, name: user.name, username: user.username, email: user.email || '', role: user.role, department: user.department?._id || '', designation: user.designation || '', phone: user.phone || '' } : BLANK);
+    setF(
+      user
+        ? {
+            ...BLANK,
+            name: user.name,
+            username: user.username,
+            email: user.email || '',
+            role: user.role,
+            department: user.department?._id || '',
+            designation: user.designation || '',
+            phone: user.phone || '',
+            allowedMenus: Array.isArray(user.allowedMenus) ? [...user.allowedMenus] : [...ALL_USER_MENU_KEYS],
+          }
+        : { ...BLANK, allowedMenus: [...ALL_USER_MENU_KEYS] }
+    );
   }, [open, user]);
 
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErr({ ...err, [k]: '' }); };
+  const toggleMenu = (key) => {
+    setF((prev) => {
+      const has = prev.allowedMenus.includes(key);
+      return {
+        ...prev,
+        allowedMenus: has ? prev.allowedMenus.filter((k) => k !== key) : [...prev.allowedMenus, key],
+      };
+    });
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -32,7 +56,15 @@ function UserForm({ open, onClose, user, departments, onSaved }) {
     if (Object.keys(er).length) return;
     setBusy(true);
     try {
-      const body = { name: f.name, email: f.email, role: f.role, department: f.department || null, designation: f.designation, phone: f.phone };
+      const body = {
+        name: f.name,
+        email: f.email,
+        role: f.role,
+        department: f.department || null,
+        designation: f.designation,
+        phone: f.phone,
+        allowedMenus: f.role === 'admin' ? [...ALL_USER_MENU_KEYS] : f.allowedMenus,
+      };
       if (edit) await api.put(`/users/${user._id}`, body);
       else await api.post('/users', { ...body, username: f.username, password: f.password });
       toast.success(edit ? 'User updated' : 'User created');
@@ -52,6 +84,55 @@ function UserForm({ open, onClose, user, departments, onSaved }) {
         <Field label="Department"><select className="input" value={f.department} onChange={set('department')}><option value="">None</option>{departments.map((d) => <option key={d._id} value={d._id}>{d.name}</option>)}</select></Field>
         <Field label="Designation"><input className="input" value={f.designation} onChange={set('designation')} /></Field>
         <Field label="Phone"><input className="input" value={f.phone} onChange={set('phone')} /></Field>
+        {f.role === 'user' && (
+          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 sm:col-span-2">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-slate-800">Sidebar Menu Access</p>
+                <p className="text-xs text-slate-500">Choose which menus this employee can see and access.</p>
+              </div>
+              <div className="flex items-center gap-2 text-xs font-medium">
+                <button type="button" className="text-brand-600 hover:underline" onClick={() => setF((prev) => ({ ...prev, allowedMenus: [...ALL_USER_MENU_KEYS] }))}>
+                  Select all
+                </button>
+                <span className="text-slate-300">|</span>
+                <button type="button" className="text-slate-500 hover:text-slate-700 hover:underline" onClick={() => setF((prev) => ({ ...prev, allowedMenus: [] }))}>
+                  Clear all
+                </button>
+              </div>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {USER_MENU_OPTIONS.map((m) => {
+                const checked = f.allowedMenus.includes(m.key);
+                return (
+                  <label
+                    key={m.key}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition ${
+                      checked ? 'border-brand-300 bg-white shadow-sm' : 'border-slate-200 bg-white/60 hover:bg-white'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleMenu(m.key)}
+                      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-500 focus:ring-brand-500"
+                    />
+                    <span className="min-w-0 leading-tight">
+                      <span className="block text-sm font-medium text-slate-800">{m.label}</span>
+                      <span className="block text-xs text-slate-500">{m.description}</span>
+                      {m.key === 'department_tickets' && checked && !f.department && (
+                        <span className="mt-0.5 block text-[11px] text-amber-600">Select a department above to show this queue.</span>
+                      )}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            {f.allowedMenus.length === 0 && (
+              <p className="mt-2.5 text-xs font-medium text-amber-700">No menus selected — this user will see a "No menu access" notice after signing in.</p>
+            )}
+          </div>
+        )}
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 sm:col-span-2">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
           <button className="btn-primary" disabled={busy}>{busy && <Spinner className="!text-white" />}{edit ? 'Save changes' : 'Create user'}</button>
@@ -125,14 +206,28 @@ export default function Users() {
         {loading ? <Loading /> : !users.length ? <Empty title="No users found" /> : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead><tr><th className="th">User</th><th className="th">Username</th><th className="th">Role</th><th className="th">Department</th><th className="th">Status</th><th className="th">Last login</th><th className="th text-right">Actions</th></tr></thead>
+              <thead><tr><th className="th">User</th><th className="th">Username</th><th className="th">Role</th><th className="th">Department</th><th className="th">Menus</th><th className="th">Status</th><th className="th">Last login</th><th className="th text-right">Actions</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
+                {users.map((u) => {
+                  const totalMenus = ALL_USER_MENU_KEYS.length;
+                  const menuCount = u.role === 'admin' ? totalMenus : (Array.isArray(u.allowedMenus) ? u.allowedMenus.length : totalMenus);
+                  return (
                   <tr key={u._id} className="hover:bg-slate-50/60">
                     <td className="td"><div className="flex items-center gap-3"><div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700">{initials(u.name)}</div><div><p className="font-medium text-slate-800">{u.name}</p><p className="text-xs text-slate-500">{u.email || u.designation || ''}</p></div></div></td>
                     <td className="td text-slate-600">{u.username}</td>
                     <td className="td"><span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${u.role === 'admin' ? 'bg-purple-50 text-purple-700' : 'bg-slate-100 text-slate-600'}`}>{u.role === 'admin' ? 'Administrator' : 'Employee'}</span></td>
                     <td className="td">{u.department?.name || '-'}</td>
+                    <td className="td whitespace-nowrap">
+                      {u.role === 'admin' ? (
+                        <span className="rounded-md bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-700">All menus</span>
+                      ) : menuCount === 0 ? (
+                        <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">None</span>
+                      ) : menuCount === totalMenus ? (
+                        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">All ({totalMenus})</span>
+                      ) : (
+                        <span className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">{menuCount} of {totalMenus}</span>
+                      )}
+                    </td>
                     <td className="td"><span className={`inline-flex items-center gap-1.5 text-xs font-medium ${u.isActive ? 'text-emerald-700' : 'text-slate-500'}`}><span className={`h-1.5 w-1.5 rounded-full ${u.isActive ? 'bg-emerald-500' : 'bg-slate-400'}`} />{u.isActive ? 'Active' : 'Inactive'}</span></td>
                     <td className="td whitespace-nowrap text-slate-500">{u.lastLogin ? fmtDate(u.lastLogin) : 'Never'}</td>
                     <td className="td"><div className="flex justify-end gap-1">
@@ -142,7 +237,8 @@ export default function Users() {
                       <button className="icon-btn hover:!text-red-600" title="Delete" aria-label="Delete user" onClick={() => setConfirm({ type: 'delete', user: u })}><Trash2 size={16} /></button>
                     </div></td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

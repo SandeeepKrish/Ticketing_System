@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Paperclip, Trash2, UploadCloud } from 'lucide-react';
 import { toast } from 'sonner';
 import api, { errMsg } from '../services/api';
+import { useAuth } from '../store/AuthContext';
 import { useUI } from '../store/UIContext';
-import { PRIORITIES } from '../utils/constants';
+import { hasMenu, PRIORITIES } from '../utils/constants';
 import { fmtSize } from '../utils/format';
 import { Field, Modal, Spinner } from './ui';
 
@@ -11,7 +12,9 @@ const EMPTY = { subject: '', department: '', priority: 'Medium', description: ''
 const MAX = 2 * 1024 * 1024;
 
 export default function CreateTicketModal() {
+  const { user } = useAuth();
   const { createOpen, closeCreate, bump } = useUI();
+  const canCreate = hasMenu(user, 'create_ticket');
   const [departments, setDepartments] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [files, setFiles] = useState([]);
@@ -21,10 +24,12 @@ export default function CreateTicketModal() {
   const inputRef = useRef(null);
 
   useEffect(() => {
-    if (!createOpen) return;
+    if (!createOpen || !canCreate) return;
     setForm(EMPTY); setFiles([]); setErrors({});
     api.get('/departments', { params: { active: true } }).then((r) => setDepartments(r.data.departments)).catch((e) => toast.error(errMsg(e)));
-  }, [createOpen]);
+  }, [createOpen, canCreate]);
+
+  if (!canCreate) return null;
 
   const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setErrors((x) => ({ ...x, [k]: '' })); };
 

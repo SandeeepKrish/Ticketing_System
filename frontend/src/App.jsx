@@ -2,6 +2,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './routes/ProtectedRoute';
 import DashboardLayout from './layouts/DashboardLayout';
 import { useAuth } from './store/AuthContext';
+import { firstAllowedUserRoute } from './utils/constants';
 import Login from './pages/auth/Login';
 import AdminDashboard from './pages/admin/Dashboard';
 import { AllTickets, StatusTickets } from './pages/admin/Tickets';
@@ -20,8 +21,16 @@ import ContactUs from './pages/ContactUs';
 const Home = () => {
   const { user, loading } = useAuth();
   if (loading) return null;
-  return <Navigate to={!user ? '/login' : user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+  if (!user) return <Navigate to="/login" replace />;
+  return <Navigate to={firstAllowedUserRoute(user) || '/no-access'} replace />;
 };
+
+const NoAccess = () => (
+  <div className="card mx-auto mt-12 max-w-md p-8 text-center">
+    <p className="text-lg font-semibold text-slate-800">No menu access enabled</p>
+    <p className="mt-2 text-sm text-slate-500">Your administrator has not enabled any menus for your account yet. Please contact the administrator.</p>
+  </div>
+);
 
 const NotFound = () => (
   <div className="grid min-h-[60vh] place-items-center text-center">
@@ -48,11 +57,22 @@ export default function App() {
             <Route path="/admin/settings" element={<Settings />} />
           </Route>
           <Route element={<ProtectedRoute roles={['user']} />}>
-            <Route path="/dashboard" element={<UserDashboard />} />
-            <Route path="/my-tickets" element={<MyTickets />} />
-            <Route path="/assigned-tasks" element={<AssignedTasks />} />
-            <Route path="/department-tickets" element={<DepartmentTickets />} />
-            <Route path="/profile" element={<Profile />} />
+            <Route path="/no-access" element={<NoAccess />} />
+            <Route element={<ProtectedRoute menu="dashboard" />}>
+              <Route path="/dashboard" element={<UserDashboard />} />
+            </Route>
+            <Route element={<ProtectedRoute menu="my_tickets" />}>
+              <Route path="/my-tickets" element={<MyTickets />} />
+            </Route>
+            <Route element={<ProtectedRoute menu="assigned_tasks" />}>
+              <Route path="/assigned-tasks" element={<AssignedTasks />} />
+            </Route>
+            <Route element={<ProtectedRoute menu="department_tickets" />}>
+              <Route path="/department-tickets" element={<DepartmentTickets />} />
+            </Route>
+            <Route element={<ProtectedRoute menu="profile" />}>
+              <Route path="/profile" element={<Profile />} />
+            </Route>
           </Route>
           <Route path="*" element={<NotFound />} />
         </Route>
