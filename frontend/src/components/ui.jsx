@@ -75,7 +75,7 @@ export const PageHeader = ({ title, subtitle, children }) => (
 export function StatCard({ icon: Icon, label, value, hint, tone = 'brand', to }) {
   const tones = {
     brand: 'bg-brand-50 text-brand-600', sky: 'bg-sky-50 text-sky-600', indigo: 'bg-indigo-50 text-indigo-600',
-    amber: 'bg-amber-50 text-amber-600', emerald: 'bg-emerald-50 text-emerald-600', zinc: 'bg-zinc-100 text-zinc-600',
+    amber: 'bg-amber-50 text-amber-600', slate: 'bg-slate-100 text-slate-600', emerald: 'bg-emerald-50 text-emerald-600', zinc: 'bg-zinc-100 text-zinc-600',
   };
   const body = (
     <div className="card flex h-full items-center gap-4 p-4 transition hover:border-brand-300 hover:shadow">

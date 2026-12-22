@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Loader2, Lock } from 'lucide-react';
 import { StatusBadge, PriorityBadge, Loading, Empty } from './ui';
-import { STATUS_DOT, STATUS_SELECT_GROUPS, STATUS_STYLES } from '../utils/constants';
+import { STATUSES, STATUS_DOT, STATUS_STYLES } from '../utils/constants';
 import { fmtDate } from '../utils/format';
 
 const BAR = { Low: 'border-l-slate-300', Medium: 'border-l-blue-400', High: 'border-l-orange-400', Critical: 'border-l-red-500' };
@@ -24,12 +24,8 @@ function InlineStatusSelect({ ticket, busy, onChange }) {
         }}
         className={`cursor-pointer appearance-none rounded-full py-1 pl-5 pr-7 text-xs font-medium ring-1 ring-inset transition focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:cursor-wait disabled:opacity-60 ${STATUS_STYLES[ticket.status]}`}
       >
-        {STATUS_SELECT_GROUPS.map((g) => (
-          <optgroup key={g.label} label={g.label}>
-            {g.options.map((s) => (
-              <option key={s} value={s} className="bg-white text-slate-800">{s}</option>
-            ))}
-          </optgroup>
+        {STATUSES.map((s) => (
+          <option key={s} value={s} className="bg-white text-slate-800">{s}</option>
         ))}
       </select>
       <span className="pointer-events-none absolute right-2 text-current opacity-70">

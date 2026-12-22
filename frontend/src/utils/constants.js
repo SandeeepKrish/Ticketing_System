@@ -39,15 +39,10 @@ export const STATUS_TABS = [
   { key: '', countKey: 'all', label: 'All' },
   { key: 'Open', countKey: 'Open', label: 'Open' },
   { key: 'Work In Progress', countKey: 'Work In Progress', label: 'Work In Progress' },
-  { key: 'Pending', countKey: 'Pending', label: 'Pending', title: 'Includes Awaiting Information and On Hold' },
+  { key: 'Awaiting Information', countKey: 'Awaiting Information', label: 'Awaiting Information' },
+  { key: 'On Hold', countKey: 'On Hold', label: 'On Hold' },
   { key: 'Resolved', countKey: 'Resolved', label: 'Resolved' },
   { key: 'Closed', countKey: 'Closed', label: 'Closed' },
-];
-
-export const STATUS_SELECT_GROUPS = [
-  { label: 'Active', options: ['Open', 'Work In Progress'] },
-  { label: 'Pending', options: ['Awaiting Information', 'On Hold'] },
-  { label: 'Completed', options: ['Resolved', 'Closed'] },
 ];
 
 export const USER_MENU_OPTIONS = [

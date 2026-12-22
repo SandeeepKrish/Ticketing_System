@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
 import {
-  Archive, BarChart3, Building2, CheckCircle2, ClipboardCheck, Clock, Inbox, LayoutDashboard, Loader, LogOut, Menu, MessageSquareMore,
+  Archive, BarChart3, Building2, CheckCircle2, ClipboardCheck, Inbox, LayoutDashboard, Loader, LogOut, Menu, MessageSquareMore,
   PauseCircle, Phone, Plus, PlusCircle, Search, Settings, Ticket, UserCircle, Users, X,
 } from 'lucide-react';
 import logo from '../assets/logo.png';
@@ -18,7 +18,6 @@ const ADMIN_NAV = [
   { to: '/admin/tickets', label: 'All Tickets', icon: Ticket, end: true },
   { to: '/admin/tickets/open', label: 'Open Tickets', icon: Inbox },
   { to: '/admin/tickets/in-progress', label: 'In Progress', icon: Loader },
-  { to: '/admin/tickets/pending', label: 'Pending', icon: Clock },
   { to: '/admin/tickets/awaiting-information', label: 'Awaiting Information', icon: MessageSquareMore },
   { to: '/admin/tickets/on-hold', label: 'On Hold', icon: PauseCircle },
   { to: '/admin/tickets/resolved', label: 'Resolved', icon: CheckCircle2 },

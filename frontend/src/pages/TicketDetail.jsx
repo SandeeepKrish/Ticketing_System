@@ -7,7 +7,7 @@ import { useAuth } from '../store/AuthContext';
 import { useUI } from '../store/UIContext';
 import { Empty, Field, Loading, Modal, PriorityBadge, Spinner, StatusBadge } from '../components/ui';
 import { describe } from '../components/ActivityList';
-import { PRIORITIES, STATUS_DOT, STATUS_SELECT_GROUPS, STATUS_STYLES } from '../utils/constants';
+import { PRIORITIES, STATUSES, STATUS_DOT, STATUS_STYLES } from '../utils/constants';
 import { fmtDateTime, fmtSize, initials } from '../utils/format';
 
 function EditModal({ open, onClose, ticket, departments, onSaved }) {
@@ -225,7 +225,7 @@ export default function TicketDetail() {
                 </p>
               )}
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick status selection">
-                {STATUS_SELECT_GROUPS.flatMap((g) => g.options).map((s) => {
+                {STATUSES.map((s) => {
                   const selected = status === s;
                   return (
                     <button
@@ -243,15 +243,10 @@ export default function TicketDetail() {
                 })}
               </div>
               <select className="input" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="New status">
-                {STATUS_SELECT_GROUPS.map((g) => (
-                  <optgroup key={g.label} label={g.label}>
-                    {g.options.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </optgroup>
-                ))}
+                {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
               <textarea className="input" rows={2} maxLength={500} placeholder="Remarks (optional, saved in history)" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
               <button className="btn-primary w-full" onClick={updateStatus} disabled={busy === 'status' || status === t.status}>{busy === 'status' && <Spinner className="!text-white" />}{canClaimOnAction ? 'Claim & update status' : 'Update status'}</button>
-              <p className="text-[11px] text-slate-400">Awaiting Information and On Hold appear in the Pending tab.</p>
             </section>
           )}
           {lockedByOther && (

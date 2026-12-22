@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Archive, Building2, CheckCircle2, ClipboardCheck, Clock, Inbox, Loader, Plus, Ticket } from 'lucide-react';
+import { Archive, Building2, CheckCircle2, ClipboardCheck, Inbox, Loader, MessageSquareMore, PauseCircle, Plus, Ticket } from 'lucide-react';
 import { toast } from 'sonner';
 import api, { errMsg } from '../../services/api';
 import { useAuth } from '../../store/AuthContext';
@@ -56,11 +56,12 @@ export default function UserDashboard() {
             </h2>
             <Link to="/department-tickets" className="text-sm font-medium text-brand-600 hover:underline">Manage department tickets</Link>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <StatCard icon={Ticket} label="All department" value={dept.total} to="/department-tickets" />
             <StatCard icon={Inbox} label="Open" value={dept.open} tone="sky" to="/department-tickets?status=Open" />
-            <StatCard icon={Loader} label="Work in progress" value={dept.inProgress} tone="indigo" to="/department-tickets?status=Work%20In%20Progress" />
-            <StatCard icon={Clock} label="Pending" value={dept.pending} tone="amber" to="/department-tickets?status=Pending" />
+            <StatCard icon={Loader} label="Work In Progress" value={dept.inProgress} tone="indigo" to="/department-tickets?status=Work%20In%20Progress" />
+            <StatCard icon={MessageSquareMore} label="Awaiting Information" value={dept.awaitingInfo ?? 0} tone="amber" to="/department-tickets?status=Awaiting%20Information" />
+            <StatCard icon={PauseCircle} label="On Hold" value={dept.onHold ?? 0} tone="slate" to="/department-tickets?status=On%20Hold" />
             <StatCard
               icon={CheckCircle2}
               label="Resolved"

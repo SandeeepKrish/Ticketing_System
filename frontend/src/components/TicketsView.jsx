@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import api, { errMsg } from '../services/api';
 import { useAuth } from '../store/AuthContext';
 import { useUI } from '../store/UIContext';
-import { hasMenu, PRIORITIES, STATUS_SELECT_GROUPS, STATUS_TABS } from '../utils/constants';
+import { hasMenu, PRIORITIES, STATUSES, STATUS_TABS } from '../utils/constants';
 import { downloadTicketsCsv } from '../utils/csv';
 import TicketTable from './TicketTable';
 import { PageHeader, Pagination } from './ui';
@@ -196,7 +196,7 @@ export default function TicketsView({ mode = 'admin', fixedStatus, title, subtit
       {!fixedStatus && (
         <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Filter tickets by status">
           {STATUS_TABS.map((tab) => {
-            const active = filters.status === tab.key || (tab.key === 'Pending' && ['Awaiting Information', 'On Hold'].includes(filters.status));
+            const active = filters.status === tab.key;
             const count = data.counts?.[tab.countKey];
             return (
               <button
@@ -233,13 +233,8 @@ export default function TicketsView({ mode = 'admin', fixedStatus, title, subtit
           {!fixedStatus && (
             <select className="input" value={filters.status} onChange={set('status')} aria-label="Status">
               <option value="">All statuses</option>
-              <option value="Pending">Pending (Awaiting Info + On Hold)</option>
               <option value="ResolvedHistory">All resolved (incl. closed)</option>
-              {STATUS_SELECT_GROUPS.map((g) => (
-                <optgroup key={g.label} label={g.label}>
-                  {g.options.map((s) => <option key={s} value={s}>{s}</option>)}
-                </optgroup>
-              ))}
+              {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           )}
           <select className="input" value={filters.priority} onChange={set('priority')} aria-label="Priority">
@@ -266,7 +261,7 @@ export default function TicketsView({ mode = 'admin', fixedStatus, title, subtit
               ? 'Tip: Click any status pill to move tabs, or use the Assigned to dropdown to route a ticket directly to a department user.'
               : effectiveScope === 'department'
                 ? 'Tip: Unassigned tickets are automatically assigned to the first department user who replies or updates status.'
-                : 'Tip: Click any status pill to move a ticket directly to Open, Work In Progress, Pending, Resolved, or Closed.'}
+                : 'Tip: Click any status pill to move a ticket to any status.'}
           </p>
         )}
       </div>
