@@ -20,7 +20,8 @@ export default function ChangePasswordForm() {
     if (Object.keys(er).length) return;
     setBusy(true);
     try {
-      await api.post('/auth/change-password', { currentPassword: f.currentPassword, newPassword: f.newPassword });
+      const { data } = await api.post('/auth/change-password', { currentPassword: f.currentPassword, newPassword: f.newPassword });
+      if (data?.token) localStorage.setItem('token', data.token);
       toast.success('Password changed');
       setF({ currentPassword: '', newPassword: '', confirm: '' });
     } catch (x) { toast.error(errMsg(x)); } finally { setBusy(false); }

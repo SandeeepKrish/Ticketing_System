@@ -2,7 +2,12 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const asyncHandler = require('../utils/asyncHandler');
 
-const sign = (user) => jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '1d' });
+const sign = (user) =>
+  jwt.sign(
+    { id: user._id, role: user.role, tv: user.tokenVersion || 0 },
+    process.env.JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || '1d' }
+  );
 
 exports.login = asyncHandler(async (req, res) => {
   const username = String(req.body.username).trim().toLowerCase();
@@ -17,8 +22,10 @@ exports.login = asyncHandler(async (req, res) => {
   res.json({ token: sign(user), user });
 });
 
-// JWTs are stateless; the client discards the token. Endpoint exists for a clean API + future blacklisting.
-exports.logout = (req, res) => res.json({ message: 'Logged out' });
+exports.logout = asyncHandler(async (req, res) => {
+  await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
+  res.json({ message: 'Logged out' });
+});
 
 exports.me = (req, res) => res.json({ user: req.user });
 
@@ -31,6 +38,7 @@ exports.changePassword = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'New password must be different from the current password' });
   }
   user.password = req.body.newPassword;
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
-  res.json({ message: 'Password changed successfully' });
+  res.json({ message: 'Password changed successfully', token: sign(user) });
 });

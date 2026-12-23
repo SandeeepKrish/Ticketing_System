@@ -53,7 +53,12 @@ exports.update = asyncHandler(async (req, res) => {
     else user[k] = req.body[k];
   });
   if (user.role === 'admin') user.allowedMenus = [...USER_MENUS];
-  if (req.body.password) user.password = req.body.password; // admin password reset (re-hashed by the model hook)
+  if (req.body.password) {
+    user.password = req.body.password; // admin password reset (re-hashed by the model hook)
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // immediately revoke all existing sessions
+  } else if (req.body.isActive === false) {
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // revoke old tokens even if reactivated later
+  }
   await user.save();
   res.json({ user: await user.populate('department', 'name') });
 });

@@ -14,6 +14,7 @@ const userSchema = new mongoose.Schema(
     phone: { type: String, trim: true, maxlength: 20, default: '' },
     isActive: { type: Boolean, default: true, index: true },
     allowedMenus: { type: [String], enum: USER_MENUS, default: () => [...USER_MENUS] },
+    tokenVersion: { type: Number, default: 0 },
     lastLogin: Date,
   },
   { timestamps: true }

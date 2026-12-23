@@ -10,6 +10,9 @@ exports.protect = async (req, res, next) => {
     const decoded = jwt.verify(header.split(' ')[1], process.env.JWT_SECRET);
     const user = await User.findById(decoded.id).populate('department', 'name');
     if (!user || !user.isActive) return res.status(401).json({ message: 'Account not found or deactivated' });
+    if ((decoded.tv ?? 0) !== (user.tokenVersion ?? 0)) {
+      return res.status(401).json({ message: 'Session expired. Please log in again.' });
+    }
     req.user = user;
     next();
   } catch (e) {
