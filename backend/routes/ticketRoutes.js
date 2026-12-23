@@ -3,6 +3,7 @@ const { body, param } = require('express-validator');
 const validate = require('../middleware/validate');
 const { protect, adminOnly } = require('../middleware/auth');
 const { upload } = require('../middleware/upload');
+const { createTicketLimiter, commentLimiter } = require('../middleware/rateLimit');
 const { STATUSES, PRIORITIES } = require('../utils/constants');
 const c = require('../controllers/ticketController');
 
@@ -10,7 +11,7 @@ router.use(protect);
 
 const id = param('id').isMongoId().withMessage('Invalid ticket id');
 
-router.post('/', upload.array('attachments', 5),
+router.post('/', createTicketLimiter, upload.array('attachments', 5),
   [
     body('subject').isString().trim().notEmpty().withMessage('Subject is required').isLength({ max: 200 }).withMessage('Subject is too long (max 200)'),
     body('description').isString().trim().notEmpty().withMessage('Description is required').isLength({ max: 5000 }).withMessage('Description is too long (max 5000)'),
@@ -39,7 +40,7 @@ router.patch('/:id/status', id,
 router.patch('/:id/assign', adminOnly, id,
   [body('assignedTo').optional({ values: 'null' }).isMongoId().withMessage('Invalid employee')],
   validate, c.assign);
-router.post('/:id/comments', id,
+router.post('/:id/comments', commentLimiter, id,
   [body('message').isString().trim().notEmpty().withMessage('Comment cannot be empty').isLength({ max: 2000 }).withMessage('Comment too long (max 2000)')],
   validate, c.addComment);
 router.get('/:id/attachments/:filename', id, validate, c.downloadAttachment);
