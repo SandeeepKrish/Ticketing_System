@@ -11,3 +11,19 @@ export const timeAgo = (d) => {
 };
 export const initials = (n = '') => n.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?';
 export const fmtSize = (b = 0) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`);
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+export const getTicketAging = (ticket, nowMs = Date.now()) => {
+  if (!ticket) return 0;
+  if (ticket.status === 'Closed') {
+    if (typeof ticket.agingDays === 'number') return ticket.agingDays;
+    if (!ticket.createdAt || !ticket.closedAt) return 0;
+    const diff = new Date(ticket.closedAt).getTime() - new Date(ticket.createdAt).getTime();
+    return Number.isFinite(diff) ? Math.max(0, Math.floor(diff / MS_PER_DAY)) : 0;
+  }
+  if (ticket.createdAt) {
+    const createdMs = new Date(ticket.createdAt).getTime();
+    if (Number.isFinite(createdMs)) return Math.max(0, Math.floor((nowMs - createdMs) / MS_PER_DAY));
+  }
+  return typeof ticket.agingDays === 'number' ? Math.max(0, ticket.agingDays) : 0;
+};

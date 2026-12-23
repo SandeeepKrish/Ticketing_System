@@ -27,6 +27,19 @@ export const PriorityBadge = ({ priority }) => (
   <span className={`inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${PRIORITY_STYLES[priority]}`}>{priority}</span>
 );
 
+export const TicketAgingBadge = ({ days, label = 'Ticket Aging :', status }) => (
+  <span
+    title={`${status || 'Ticket'} for ${days} full day${days === 1 ? '' : 's'} (increases by 1 every 24 hours until closed)`}
+    aria-label={`Ticket Aging ${days} day${days === 1 ? '' : 's'}`}
+    className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-slate-800"
+  >
+    {label && <span>{label}</span>}
+    <span className="inline-flex min-w-[26px] items-center justify-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold tabular-nums text-red-600">
+      {days}
+    </span>
+  </span>
+);
+
 export function Modal({ open, onClose, title, children, size = 'max-w-2xl' }) {
   useEffect(() => {
     if (!open) return undefined;

@@ -5,10 +5,10 @@ import { toast } from 'sonner';
 import api, { errMsg } from '../services/api';
 import { useAuth } from '../store/AuthContext';
 import { useUI } from '../store/UIContext';
-import { Empty, Field, Loading, Modal, PriorityBadge, Spinner, StatusBadge } from '../components/ui';
+import { Empty, Field, Loading, Modal, PriorityBadge, Spinner, StatusBadge, TicketAgingBadge } from '../components/ui';
 import { describe } from '../components/ActivityList';
 import { PRIORITIES, STATUSES, STATUS_DOT, STATUS_STYLES } from '../utils/constants';
-import { fmtDateTime, fmtSize, initials } from '../utils/format';
+import { fmtDateTime, fmtSize, getTicketAging, initials } from '../utils/format';
 
 function EditModal({ open, onClose, ticket, departments, onSaved }) {
   const [f, setF] = useState({});
@@ -74,6 +74,8 @@ export default function TicketDetail() {
   const isAssignee = Boolean(permissions?.isAssignee);
   const lockedByOther = Boolean(permissions?.lockedByOther);
   const canClaimOnAction = !admin && isDeptMember && !t.assignedTo;
+  const aging = getTicketAging(t);
+  const showAging = t.status !== 'Closed' && aging >= 1;
 
   const apply = (res, msg) => { setData(res); setStatus(res.ticket.status); setAssignee(res.ticket.assignedTo?._id || ''); bump(); if (msg) toast.success(msg); };
   const run = async (key, fn, msg) => { setBusy(key); try { apply((await fn()).data, msg); } catch (x) { toast.error(errMsg(x)); } finally { setBusy(''); } };
@@ -187,8 +189,14 @@ export default function TicketDetail() {
           <section className="card p-5">
             <h2 className="mb-3 font-semibold">Details</h2>
             <dl className="space-y-3 text-sm">
-              {[['Department', t.department?.name], ['Raised by', t.createdBy?.name], ['Assigned to', t.assignedTo?.name || 'Unassigned'], ['Created', fmtDateTime(t.createdAt)], ['Last updated', fmtDateTime(t.updatedAt)], ['Resolved', t.resolvedAt ? fmtDateTime(t.resolvedAt) : null], ['Closed', t.closedAt ? fmtDateTime(t.closedAt) : null]]
-                .filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-slate-500">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}
+              {[['Department', t.department?.name], ['Raised by', t.createdBy?.name], ['Assigned to', t.assignedTo?.name || 'Unassigned'], ['Created', fmtDateTime(t.createdAt)], ['Last updated', fmtDateTime(t.updatedAt)], ['Resolved', t.resolvedAt ? fmtDateTime(t.resolvedAt) : null], ['Closed', t.closedAt ? fmtDateTime(t.closedAt) : null], [t.status === 'Closed' && t.closedAt && aging >= 1 ? 'Closed after' : null, t.status === 'Closed' && t.closedAt && aging >= 1 ? `${aging} day${aging === 1 ? '' : 's'}` : null]]
+                .filter(([k, v]) => k && v).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-slate-500">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}
+              {showAging && (
+                <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                  <dt className="font-medium text-slate-700">Ticket Aging</dt>
+                  <dd><TicketAgingBadge days={aging} label="" status={t.status} /></dd>
+                </div>
+              )}
             </dl>
           </section>
 

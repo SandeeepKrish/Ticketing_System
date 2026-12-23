@@ -151,23 +151,41 @@ function buildFilter(q, { skipStatus = false } = {}) {
   return f;
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+function calcAgingDays(ticket) {
+  if (!ticket?.createdAt) return 0;
+  const createdMs = new Date(ticket.createdAt).getTime();
+  if (!Number.isFinite(createdMs)) return 0;
+  if (ticket.status === 'Closed') {
+    if (!ticket.closedAt) return 0;
+    const closedMs = new Date(ticket.closedAt).getTime();
+    return Number.isFinite(closedMs) ? Math.max(0, Math.floor((closedMs - createdMs) / MS_PER_DAY)) : 0;
+  }
+  return Math.max(0, Math.floor((Date.now() - createdMs) / MS_PER_DAY));
+}
+
+const withAging = (ticket) => (ticket ? { ...ticket, agingDays: calcAgingDays(ticket) } : ticket);
+
 async function paginate(filter, q, countFilter) {
   const page = Math.max(1, parseInt(q.page, 10) || 1);
   const limit = Math.min(1000, Math.max(1, parseInt(q.limit, 10) || 10));
-  const [tickets, total, counts] = await Promise.all([
+  const [rawTickets, total, counts] = await Promise.all([
     Ticket.find(filter).populate(POPULATE).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
     Ticket.countDocuments(filter),
     computeStatusCounts(countFilter),
   ]);
+  const tickets = rawTickets.map(withAging);
   return { tickets, total, page, pages: Math.ceil(total / limit) || 1, counts };
 }
 
 async function loadDetail(id, user) {
-  const [ticket, comments, history] = await Promise.all([
+  const [rawTicket, comments, history] = await Promise.all([
     Ticket.findById(id).populate(POPULATE).lean(),
     Comment.find({ ticket: id }).populate('author', 'name username role').sort({ createdAt: 1 }).lean(),
     TicketHistory.find({ ticket: id }).populate('updatedBy', 'name username').sort({ createdAt: -1 }).lean(),
   ]);
+  const ticket = withAging(rawTicket);
   const isAdmin = user?.role === 'admin';
   const assignedToId = ticket?.assignedTo ? idOf(ticket.assignedTo) : '';
   const isAssignee = Boolean(assignedToId && assignedToId === idOf(user?._id));
@@ -213,7 +231,8 @@ exports.create = asyncHandler(async (req, res) => {
     notifyAdmins(payload, req.user._id),
     notifyDepartment(dept._id, { title: `New ${dept.name} ticket ${ticket.ticketId}`, message: `${req.user.name} raised "${subject}"`, ticket: ticket._id }, req.user._id),
   ]);
-  res.status(201).json({ ticket: await Ticket.findById(ticket._id).populate(POPULATE) });
+  const createdTicket = await Ticket.findById(ticket._id).populate(POPULATE).lean();
+  res.status(201).json({ ticket: withAging(createdTicket) });
 });
 
 exports.list = asyncHandler(async (req, res) =>

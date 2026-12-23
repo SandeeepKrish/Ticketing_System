@@ -1,8 +1,9 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Loader2, Lock } from 'lucide-react';
-import { StatusBadge, PriorityBadge, Loading, Empty } from './ui';
+import { ChevronDown, Loader2, Lock, User } from 'lucide-react';
+import { StatusBadge, PriorityBadge, TicketAgingBadge, Loading, Empty } from './ui';
 import { STATUSES, STATUS_DOT, STATUS_STYLES } from '../utils/constants';
-import { fmtDate } from '../utils/format';
+import { fmtDate, getTicketAging } from '../utils/format';
 
 const BAR = { Low: 'border-l-slate-300', Medium: 'border-l-blue-400', High: 'border-l-orange-400', Critical: 'border-l-red-500' };
 
@@ -97,6 +98,13 @@ export default function TicketTable({
   currentUserId,
 }) {
   const nav = useNavigate();
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(id);
+  }, []);
+
   if (loading) return <Loading />;
   if (!tickets.length) return <Empty title="No tickets found" hint={emptyHint || 'Try changing or clearing the filters.'} />;
   return (
@@ -115,6 +123,8 @@ export default function TicketTable({
             const allowStatus = Boolean(onStatusChange && (!canUpdateRow || canUpdateRow(t)));
             const isMine = Boolean(currentUserId && t.assignedTo?._id === currentUserId);
             const lockedByOther = Boolean(onStatusChange && !allowStatus && t.assignedTo);
+            const aging = getTicketAging(t, now);
+            const showAging = t.status !== 'Closed' && aging >= 1;
             return (
               <tr key={t._id} tabIndex={0} onClick={() => nav(`/tickets/${t._id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/tickets/${t._id}`)}
                   className={`cursor-pointer border-l-4 ${BAR[t.priority]} hover:bg-brand-50/50`}>
@@ -134,20 +144,24 @@ export default function TicketTable({
                 </td>
                 {showOwner && <td className="td whitespace-nowrap">{t.createdBy?.name}</td>}
                 <td className="td whitespace-nowrap">
-                  {onAssignChange ? (
-                    <InlineAssigneeSelect ticket={t} staff={staff} busy={assigningId === t._id} onChange={onAssignChange} />
-                  ) : t.assignedTo ? (
-                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
-                      isMine ? 'bg-brand-50 text-brand-700 ring-brand-200' : 'bg-slate-100 text-slate-700 ring-slate-200'
-                    }`}>
-                      {t.assignedTo.name}
-                      {isMine && <span className="text-[10px] font-semibold text-brand-600">(You)</span>}
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center rounded-full border border-dashed border-amber-300 bg-amber-50/70 px-2.5 py-0.5 text-xs font-medium text-amber-700">
-                      Unassigned
-                    </span>
-                  )}
+                  <div className="flex flex-col items-start gap-1">
+                    {onAssignChange ? (
+                      <InlineAssigneeSelect ticket={t} staff={staff} busy={assigningId === t._id} onChange={onAssignChange} />
+                    ) : t.assignedTo ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded ${isMine ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-brand-600'}`}>
+                          <User size={12} />
+                        </span>
+                        <span className={isMine ? 'font-semibold text-brand-700' : 'text-slate-700'}>{t.assignedTo.name}</span>
+                        {isMine && <span className="text-[10px] font-semibold text-brand-600">(You)</span>}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center rounded-full border border-dashed border-amber-300 bg-amber-50/70 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                        Unassigned
+                      </span>
+                    )}
+                    {showAging && <TicketAgingBadge days={aging} status={t.status} />}
+                  </div>
                 </td>
                 <td className="td whitespace-nowrap text-slate-500">{fmtDate(t.createdAt)}</td>
               </tr>
