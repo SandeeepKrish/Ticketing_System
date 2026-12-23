@@ -1,7 +1,6 @@
 import { PageHeader } from '../../components/ui';
 import ChangePasswordForm from '../../components/ChangePasswordForm';
 import { useAuth } from '../../store/AuthContext';
-import { COMPANY } from '../../utils/company';
 
 export default function Settings() {
   const { user } = useAuth();
@@ -20,9 +19,8 @@ export default function Settings() {
             <dt className="text-slate-500">Name</dt><dd className="col-span-2 font-medium">{user.name}</dd>
             <dt className="text-slate-500">Username</dt><dd className="col-span-2 font-medium">{user.username}</dd>
             <dt className="text-slate-500">Role</dt><dd className="col-span-2 font-medium">Administrator</dd>
-            <dt className="text-slate-500">Organisation</dt><dd className="col-span-2 font-medium">{COMPANY.name}</dd>
+            <dt className="text-slate-500">Organisation</dt><dd className="col-span-2 font-medium">United Tyrekrafts Pvt. Ltd.</dd>
           </dl>
-          <p className="mt-5 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">Departments are managed under Department Management and employee accounts under Users Management. Contact details shown on the Contact Us page are set in <code>frontend/src/utils/company.js</code>.</p>
         </section>
       </div>
     </>
