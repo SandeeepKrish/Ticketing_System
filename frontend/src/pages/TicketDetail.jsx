@@ -72,8 +72,12 @@ export default function TicketDetail() {
   const canEdit = permissions ? permissions.canEdit : admin;
   const isDeptMember = Boolean(permissions?.isDepartmentMember);
   const isAssignee = Boolean(permissions?.isAssignee);
+  const isCreator = permissions ? Boolean(permissions.isCreator) : t.createdBy?._id === user._id;
   const lockedByOther = Boolean(permissions?.lockedByOther);
   const canClaimOnAction = !admin && isDeptMember && !t.assignedTo;
+  const isSolverReplying = !isCreator && (admin || isAssignee || isDeptMember);
+  const willSetAwaiting = isSolverReplying && !['Awaiting Information', 'Resolved', 'Closed'].includes(t.status);
+  const willResumeFromAwaiting = isCreator && t.status === 'Awaiting Information';
   const aging = getTicketAging(t);
   const showAging = t.status !== 'Closed' && aging >= 1;
 
@@ -94,13 +98,29 @@ export default function TicketDetail() {
   const postComment = async (e) => {
     e.preventDefault();
     if (!comment.trim()) return;
-    const willClaim = canClaimOnAction && t.createdBy?._id !== user._id;
-    await run(
-      'comment',
-      () => api.post(`/tickets/${t._id}/comments`, { message: comment }),
-      willClaim ? 'Comment posted & ticket assigned to you' : 'Comment added'
-    );
-    setComment('');
+    const willClaim = canClaimOnAction && !isCreator;
+    const prevStatus = t.status;
+    setBusy('comment');
+    try {
+      const { data: resData } = await api.post(`/tickets/${t._id}/comments`, { message: comment });
+      const nextStatus = resData.ticket?.status;
+      let msg = 'Comment added';
+      if (willClaim && nextStatus === 'Awaiting Information' && prevStatus !== 'Awaiting Information') {
+        msg = 'Comment posted, ticket assigned to you & set to Awaiting Information';
+      } else if (nextStatus === 'Awaiting Information' && prevStatus !== 'Awaiting Information') {
+        msg = 'Comment posted — status set to Awaiting Information';
+      } else if (prevStatus === 'Awaiting Information' && nextStatus && nextStatus !== 'Awaiting Information') {
+        msg = `Reply posted — status restored to ${nextStatus}`;
+      } else if (willClaim) {
+        msg = 'Comment posted & ticket assigned to you';
+      }
+      apply(resData, msg);
+      setComment('');
+    } catch (x) {
+      toast.error(errMsg(x));
+    } finally {
+      setBusy('');
+    }
   };
   const download = async (a) => {
     try {
@@ -163,10 +183,22 @@ export default function TicketDetail() {
               ))}
             </ul>
             {closedForUser ? <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">This ticket is closed. Raise a new ticket if you need more help.</p> : (
-              <form onSubmit={postComment} className="flex flex-col gap-2 sm:flex-row">
-                <textarea className="input min-h-[44px] flex-1" rows={2} maxLength={2000} placeholder="Add a comment or more information" value={comment} onChange={(e) => setComment(e.target.value)} />
-                <button className="btn-primary self-end" disabled={busy === 'comment' || !comment.trim()}>{busy === 'comment' ? <Spinner className="!text-white" /> : <Send size={16} />}Post</button>
-              </form>
+              <div className="space-y-2">
+                {willResumeFromAwaiting && (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    This ticket is <span className="font-semibold">Awaiting Information</span> from you. Post your reply below to automatically move it back to <span className="font-semibold">{t.previousStatus || 'its previous status'}</span>.
+                  </p>
+                )}
+                {willSetAwaiting && (
+                  <p className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-800">
+                    Posting a comment will set this ticket to <span className="font-semibold">Awaiting Information</span> until <span className="font-semibold">{t.createdBy?.name || 'the creator'}</span> replies.
+                  </p>
+                )}
+                <form onSubmit={postComment} className="flex flex-col gap-2 sm:flex-row">
+                  <textarea className="input min-h-[44px] flex-1" rows={2} maxLength={2000} placeholder={willResumeFromAwaiting ? 'Write your reply to resume this ticket' : 'Add a comment or more information'} value={comment} onChange={(e) => setComment(e.target.value)} />
+                  <button className="btn-primary self-end" disabled={busy === 'comment' || !comment.trim()}>{busy === 'comment' ? <Spinner className="!text-white" /> : <Send size={16} />}{willResumeFromAwaiting ? 'Reply' : 'Post'}</button>
+                </form>
+              </div>
             )}
           </section>
 
@@ -189,7 +221,7 @@ export default function TicketDetail() {
           <section className="card p-5">
             <h2 className="mb-3 font-semibold">Details</h2>
             <dl className="space-y-3 text-sm">
-              {[['Department', t.department?.name], ['Raised by', t.createdBy?.name], ['Assigned to', t.assignedTo?.name || 'Unassigned'], ['Created', fmtDateTime(t.createdAt)], ['Last updated', fmtDateTime(t.updatedAt)], ['Resolved', t.resolvedAt ? fmtDateTime(t.resolvedAt) : null], ['Closed', t.closedAt ? fmtDateTime(t.closedAt) : null], [t.status === 'Closed' && t.closedAt && aging >= 1 ? 'Closed after' : null, t.status === 'Closed' && t.closedAt && aging >= 1 ? `${aging} day${aging === 1 ? '' : 's'}` : null]]
+              {[['Department', t.department?.name], ['Raised by', t.createdBy?.name], ['Assigned to', t.assignedTo?.name || 'Unassigned'], ['Previous status', t.status === 'Awaiting Information' && t.previousStatus ? t.previousStatus : null], ['Created', fmtDateTime(t.createdAt)], ['Last updated', fmtDateTime(t.updatedAt)], ['Resolved', t.resolvedAt ? fmtDateTime(t.resolvedAt) : null], ['Closed', t.closedAt ? fmtDateTime(t.closedAt) : null], [t.status === 'Closed' && t.closedAt && aging >= 1 ? 'Closed after' : null, t.status === 'Closed' && t.closedAt && aging >= 1 ? `${aging} day${aging === 1 ? '' : 's'}` : null]]
                 .filter(([k, v]) => k && v).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-slate-500">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}
               {showAging && (
                 <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">

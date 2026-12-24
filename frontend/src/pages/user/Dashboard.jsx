@@ -73,7 +73,12 @@ export default function UserDashboard() {
           </div>
         </section>
       )}
-      {s.awaitingMe > 0 && <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{s.awaitingMe} of your tickets {s.awaitingMe === 1 ? 'is' : 'are'} awaiting information from you. Open {s.awaitingMe === 1 ? 'it' : 'them'} and add a comment.</p>}
+      {s.awaitingMe > 0 && (
+        <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {s.awaitingMe} of your tickets {s.awaitingMe === 1 ? 'is' : 'are'} awaiting information from you.{' '}
+          {canMy ? <Link className="font-semibold underline" to="/my-tickets?status=Awaiting%20Information">View &amp; reply</Link> : 'Open it and add a comment.'}
+        </p>
+      )}
       {s.assigned > 0 && canAssigned && <p className="mt-3 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">{s.assigned} active ticket{s.assigned === 1 ? ' is' : 's are'} assigned to you. Open <Link className="font-semibold underline" to="/assigned-tasks">Assigned Tasks</Link> to manage {s.assigned === 1 ? 'it' : 'them'}.</p>}
       <Panel title="Recent tickets" className="mt-5" action={canMy ? <Link to="/my-tickets" className="text-sm font-medium text-brand-600 hover:underline">View all</Link> : null}>
         <TicketTable tickets={recent} loading={false} showOwner={false} emptyHint={canCreate ? 'You have not raised any tickets yet. Use "Create ticket" to get started.' : 'You have not raised any tickets yet.'} />

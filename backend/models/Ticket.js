@@ -11,6 +11,7 @@ const ticketSchema = new mongoose.Schema(
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     priority: { type: String, enum: PRIORITIES, default: 'Medium' },
     status: { type: String, enum: STATUSES, default: 'Open' },
+    previousStatus: { type: String, enum: [...STATUSES, null], default: null },
     attachments: [
       {
         originalName: String,

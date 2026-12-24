@@ -189,6 +189,7 @@ async function loadDetail(id, user) {
   const isAdmin = user?.role === 'admin';
   const assignedToId = ticket?.assignedTo ? idOf(ticket.assignedTo) : '';
   const isAssignee = Boolean(assignedToId && assignedToId === idOf(user?._id));
+  const isCreator = Boolean(ticket?.createdBy && idOf(ticket.createdBy) === idOf(user?._id));
   const permissions = user && ticket
     ? {
         canUpdateStatus: canManageStatus(ticket, user),
@@ -197,6 +198,7 @@ async function loadDetail(id, user) {
         canComment: isAdmin || ticket.status !== 'Closed',
         isDepartmentMember: !isAdmin && isDeptMember(ticket, user),
         isAssignee,
+        isCreator,
         lockedByOther: !isAdmin && Boolean(assignedToId) && !isAssignee,
       }
     : undefined;
@@ -337,6 +339,11 @@ exports.updateStatus = asyncHandler(async (req, res) => {
 
   const previous = t.status;
   t.status = status;
+  if (status === 'Awaiting Information') {
+    t.previousStatus = previous;
+  } else {
+    t.previousStatus = null;
+  }
   if (status === 'Resolved') { t.resolvedAt = new Date(); t.closedAt = null; }
   else if (status === 'Closed') { t.closedAt = new Date(); }
   else { t.resolvedAt = null; t.closedAt = null; }
@@ -402,6 +409,18 @@ exports.assign = asyncHandler(async (req, res) => {
   res.json(await loadDetail(t._id, req.user));
 });
 
+async function resolveResumeStatus(ticket) {
+  const isRestorable = (st) => st && STATUSES.includes(st) && !['Awaiting Information', 'Closed'].includes(st);
+  if (isRestorable(ticket.previousStatus)) return ticket.previousStatus;
+  const lastAwait = await TicketHistory.findOne({
+    ticket: ticket._id,
+    action: 'status_change',
+    toStatus: 'Awaiting Information',
+  }).sort({ createdAt: -1 }).lean();
+  if (isRestorable(lastAwait?.fromStatus)) return lastAwait.fromStatus;
+  return ticket.assignedTo ? 'Work In Progress' : 'Open';
+}
+
 exports.addComment = asyncHandler(async (req, res) => {
   const t = await Ticket.findById(req.params.id);
   if (!t) return res.status(404).json({ message: 'Ticket not found' });
@@ -410,15 +429,63 @@ exports.addComment = asyncHandler(async (req, res) => {
   await Comment.create({ ticket: t._id, author: req.user._id, message: req.body.message });
 
   const me = idOf(req.user._id);
+  const isCreator = idOf(t.createdBy) === me;
+  const isSolver = !isCreator && (req.user.role === 'admin' || (t.assignedTo && idOf(t.assignedTo) === me) || isDeptMember(t, req.user));
+
   // First non-creator department responder to reply automatically claims an unassigned ticket.
   let claimed = false;
-  if (idOf(t.createdBy) !== me) {
+  if (!isCreator) {
     const resClaim = await tryAutoAssign(t, req.user, 'first reply');
     claimed = resClaim.claimed;
   }
 
+  let autoStatusChange = null;
+  if (isSolver && !['Awaiting Information', 'Resolved', 'Closed'].includes(t.status)) {
+    // Solver replied -> wait for the ticket creator to respond.
+    const previous = t.status;
+    t.previousStatus = previous;
+    t.status = 'Awaiting Information';
+    await t.save();
+    await TicketHistory.create({
+      ticket: t._id,
+      action: 'status_change',
+      fromStatus: previous,
+      toStatus: 'Awaiting Information',
+      updatedBy: req.user._id,
+      remarks: 'Awaiting reply from ticket creator',
+    });
+    autoStatusChange = { from: previous, to: 'Awaiting Information' };
+  } else if (isCreator && t.status === 'Awaiting Information') {
+    // Creator replied -> restore the status the ticket had before Awaiting Information.
+    const resumeTo = await resolveResumeStatus(t);
+    t.status = resumeTo;
+    t.previousStatus = null;
+    if (resumeTo === 'Resolved') { t.resolvedAt = t.resolvedAt || new Date(); t.closedAt = null; }
+    else { t.resolvedAt = null; t.closedAt = null; }
+    await t.save();
+    await TicketHistory.create({
+      ticket: t._id,
+      action: 'status_change',
+      fromStatus: 'Awaiting Information',
+      toStatus: resumeTo,
+      updatedBy: req.user._id,
+      remarks: 'Restored after creator replied',
+    });
+    autoStatusChange = { from: 'Awaiting Information', to: resumeTo };
+  }
+
+  const title = autoStatusChange?.to === 'Awaiting Information'
+    ? claimed
+      ? `${t.ticketId} claimed by ${req.user.name} · Awaiting Information`
+      : `Reply needed on ${t.ticketId} (Awaiting Information)`
+    : autoStatusChange
+      ? `${t.ticketId} replied by ${req.user.name} · now ${autoStatusChange.to}`
+      : claimed
+        ? `${t.ticketId} claimed by ${req.user.name}`
+        : `New comment on ${t.ticketId}`;
+
   const payload = {
-    title: claimed ? `${t.ticketId} claimed by ${req.user.name}` : `New comment on ${t.ticketId}`,
+    title,
     message: `${req.user.name}: ${req.body.message.slice(0, 120)}`,
     ticket: t._id,
   };
@@ -431,7 +498,7 @@ exports.addComment = asyncHandler(async (req, res) => {
       { title: `${t.ticketId} assigned to ${req.user.name}`, message: `${req.user.name} replied and took ownership of this ticket.`, ticket: t._id },
       [me, t.createdBy]
     );
-  } else if (idOf(t.createdBy) === me && !t.assignedTo) {
+  } else if (isCreator && !t.assignedTo) {
     await notifyDepartment(t.department, payload, [me]);
   }
   res.status(201).json(await loadDetail(t._id, req.user));
