@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Loader2, Inbox, ChevronLeft, ChevronRight } from 'lucide-react';
 import { STATUS_STYLES, STATUS_DOT, PRIORITY_STYLES } from '../utils/constants';
@@ -85,17 +85,60 @@ export const PageHeader = ({ title, subtitle, children }) => (
   </div>
 );
 
+function AnimatedNumber({ value, duration = 700 }) {
+  const isNum = typeof value === 'number' && Number.isFinite(value);
+  const [display, setDisplay] = useState(() => (isNum ? 0 : value));
+  const prevRef = useRef(0);
+
+  useEffect(() => {
+    if (!isNum) {
+      setDisplay(value);
+      return undefined;
+    }
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || value === prevRef.current) {
+      prevRef.current = value;
+      setDisplay(value);
+      return undefined;
+    }
+    const startVal = prevRef.current;
+    const diff = value - startVal;
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+      const current = Math.round(startVal + diff * eased);
+      setDisplay(current);
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        prevRef.current = value;
+        setDisplay(value);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, isNum, duration]);
+
+  if (!isNum) return <>{value ?? '-'}</>;
+  return <>{display.toLocaleString('en-IN')}</>;
+}
+
 export function StatCard({ icon: Icon, label, value, hint, tone = 'brand', to }) {
   const tones = {
     brand: 'bg-brand-50 text-brand-600', sky: 'bg-sky-50 text-sky-600', indigo: 'bg-indigo-50 text-indigo-600',
     amber: 'bg-amber-50 text-amber-600', slate: 'bg-slate-100 text-slate-600', emerald: 'bg-emerald-50 text-emerald-600', zinc: 'bg-zinc-100 text-zinc-600',
   };
   const body = (
-    <div className="card flex h-full items-center gap-4 p-4 transition hover:border-brand-300 hover:shadow">
+    <div className="card flex h-full items-center gap-4 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
       <div className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg ${tones[tone]}`}><Icon size={20} /></div>
       <div className="min-w-0">
         <p className="truncate text-sm text-slate-500">{label}</p>
-        <p className="text-2xl font-semibold text-slate-900">{value ?? '-'}</p>
+        <p className="text-2xl font-semibold tabular-nums text-slate-900"><AnimatedNumber value={value} /></p>
         {hint && <p className="truncate text-xs text-slate-500">{hint}</p>}
       </div>
     </div>

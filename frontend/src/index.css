@@ -19,4 +19,38 @@
   .th { @apply px-4 py-3 text-left text-xs font-semibold text-slate-500 bg-slate-50 whitespace-nowrap; }
   .td { @apply px-4 py-3 align-middle; }
 }
+@keyframes panelSwap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-panel-swap {
+  animation: panelSwap 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.donut-cell {
+  transition: fill-opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), stroke-width 200ms ease, filter 240ms ease;
+}
+.smooth-scroll {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.smooth-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.smooth-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.smooth-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+.smooth-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

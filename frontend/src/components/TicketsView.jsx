@@ -24,6 +24,7 @@ export default function TicketsView({ mode = 'admin', fixedStatus, title, subtit
   const [filters, setFilters] = useState({
     ...BLANK,
     status: fixedStatus || params.get('status') || '',
+    priority: params.get('priority') || '',
     search: params.get('search') || '',
     department: admin ? params.get('department') || '' : '',
   });
@@ -51,6 +52,7 @@ export default function TicketsView({ mode = 'admin', fixedStatus, title, subtit
       ...f,
       search: params.get('search') || '',
       status: fixedStatus || params.get('status') || '',
+      priority: params.get('priority') || '',
       department: admin ? params.get('department') || '' : '',
     }));
     setPage(1);
