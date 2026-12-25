@@ -10,6 +10,7 @@ import { useUI } from '../store/UIContext';
 import NotificationBell from '../components/NotificationBell';
 import CreateTicketModal from '../components/CreateTicketModal';
 import Footer from '../components/Footer';
+import UTKPLBot from '../components/UTKPLBot';
 import { hasMenu } from '../utils/constants';
 import { initials } from '../utils/format';
 
@@ -122,6 +123,7 @@ export default function DashboardLayout() {
         <Footer />
       </div>
       <CreateTicketModal />
+      <UTKPLBot />
     </div>
   );
 }

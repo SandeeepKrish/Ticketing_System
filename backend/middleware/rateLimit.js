@@ -73,6 +73,14 @@ const commentLimiter = makeLimiter({
   message: 'Too many comments posted in a short time. Please wait a moment and try again.',
 });
 
+// Per-user UTKPL Bot limit (protects OpenAI usage and prevents spam).
+const chatLimiter = makeLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  keyGenerator: userKey,
+  message: 'UTKPL Bot needs a short breather! Please wait a few minutes and try again.',
+});
+
 module.exports = {
   burstLimiter,
   apiLimiter,
@@ -81,4 +89,5 @@ module.exports = {
   changePasswordLimiter,
   createTicketLimiter,
   commentLimiter,
+  chatLimiter,
 };

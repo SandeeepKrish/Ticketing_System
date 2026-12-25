@@ -21,6 +21,7 @@ app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/departments', require('./routes/departmentRoutes'));
 app.use('/api/tickets', require('./routes/ticketRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
+app.use('/api/chat', require('./routes/chatRoutes'));
 app.use('/api', (req, res) => res.status(404).json({ message: 'API route not found' }));
 
 // Optional: serve the built React app from the same server in production.
