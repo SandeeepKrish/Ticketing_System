@@ -20,6 +20,7 @@ import ContactUs from './pages/ContactUs';
 import UtkplSop from './pages/UtkplSop';
 import SopViewer from './pages/user/SopViewer';
 import SopFullView from './pages/SopFullView';
+import Eesb from './pages/Eesb';
 
 const Home = () => {
   const { user, loading } = useAuth();
@@ -61,6 +62,9 @@ export default function App() {
           <Route element={<ProtectedRoute menu="utkpl_sop" />}>
             <Route path="/sop" element={<SopEntry />} />
             <Route path="/sop/:categoryId" element={<SopViewer />} />
+          </Route>
+          <Route element={<ProtectedRoute menu="eesb" />}>
+            <Route path="/eesb" element={<Eesb />} />
           </Route>
           <Route element={<ProtectedRoute roles={['admin']} />}>
             <Route path="/admin" element={<AdminDashboard />} />

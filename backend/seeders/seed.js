@@ -6,7 +6,10 @@ const connectDB = require('../config/db');
 const User = require('../models/User');
 const Department = require('../models/Department');
 const SopCategory = require('../models/SopCategory');
+const EesbEntry = require('../models/EesbEntry');
+const Counter = require('../models/Counter');
 const { DEFAULT_SOP_BOXES } = require('../controllers/sopController');
+const { DEFAULT_EESB_ENTRIES } = require('../controllers/eesbController');
 
 const DEPARTMENTS = ['IT', 'Maintenance', 'ACC & FIN', 'Production', 'Security', 'HR', 'Management', 'Assembly'];
 
@@ -23,6 +26,12 @@ const DEPARTMENTS = ['IT', 'Maintenance', 'ACC & FIN', 'Production', 'Security',
       const res = await SopCategory.updateOne({ name: box.name }, { $setOnInsert: { ...box, isActive: true } }, { upsert: true });
       if (res.upsertedCount) console.log(`+ SOP box created: ${box.name}`);
     }
+
+    for (const row of DEFAULT_EESB_ENTRIES) {
+      const res = await EesbEntry.updateOne({ no: row.no }, { $setOnInsert: row }, { upsert: true });
+      if (res.upsertedCount) console.log(`+ EESB entry created: #${row.no}`);
+    }
+    await Counter.findByIdAndUpdate('eesb', { $max: { seq: DEFAULT_EESB_ENTRIES.length } }, { upsert: true });
 
     const username = (process.env.ADMIN_USERNAME || 'Admin').toLowerCase();
     const password = process.env.ADMIN_PASSWORD;

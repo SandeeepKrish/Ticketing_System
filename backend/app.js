@@ -22,6 +22,7 @@ app.use('/api/departments', require('./routes/departmentRoutes'));
 app.use('/api/tickets', require('./routes/ticketRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
 app.use('/api/sop', require('./routes/sopRoutes'));
+app.use('/api/eesb', require('./routes/eesbRoutes'));
 app.use('/api/chat', require('./routes/chatRoutes'));
 app.use('/api', (req, res) => res.status(404).json({ message: 'API route not found' }));
 

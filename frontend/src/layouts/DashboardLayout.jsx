@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
 import {
-  Archive, BarChart3, BookOpen, Building2, CheckCircle2, ChevronDown, ClipboardCheck, Inbox, LayoutDashboard, Loader, LogOut, Menu, MessageSquareMore,
+  Archive, BarChart3, BookOpen, Building2, CheckCircle2, ChevronDown, ClipboardCheck, Inbox, LayoutDashboard, Lightbulb, Loader, LogOut, Menu, MessageSquareMore,
   PauseCircle, Phone, Plus, PlusCircle, Search, Settings, Ticket, UserCircle, Users, X,
 } from 'lucide-react';
 import logo from '../assets/logo.png';
@@ -26,6 +26,7 @@ const ADMIN_NAV = [
   { to: '/admin/tickets/closed', label: 'Closed', icon: Archive },
   { divider: 'Administration' },
   { to: '/sop', label: 'UTKPL SOP', icon: BookOpen },
+  { to: '/eesb', label: 'EESB', icon: Lightbulb },
   { to: '/admin/users', label: 'Users Management', icon: Users },
   { to: '/admin/departments', label: 'Department Management', icon: Building2 },
   { to: '/admin/reports', label: 'Reports & Analytics', icon: BarChart3 },
@@ -38,6 +39,7 @@ const USER_NAV = [
   { key: 'department_tickets', to: '/department-tickets', label: 'Department Tickets', icon: Building2, needsDept: true },
   { key: 'create_ticket', action: 'create', label: 'Create Ticket', icon: PlusCircle },
   { key: 'utkpl_sop', to: '/sop', label: 'UTKPL SOP', icon: BookOpen },
+  { key: 'eesb', to: '/eesb', label: 'EESB', icon: Lightbulb },
   { key: 'profile', to: '/profile', label: 'Profile', icon: UserCircle },
 ];
 

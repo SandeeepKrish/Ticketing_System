@@ -53,10 +53,11 @@ export const USER_MENU_OPTIONS = [
   { key: 'create_ticket', label: 'Create Ticket', description: 'Raise new support tickets' },
   { key: 'profile', label: 'Profile', description: 'View account details and change password', path: '/profile' },
   { key: 'utkpl_sop', label: 'UTKPL SOP', description: 'View and download company SOP documents', path: '/sop' },
+  { key: 'eesb', label: 'EESB', description: 'View and update error & solution knowledge base', path: '/eesb' },
 ];
 
 export const ALL_USER_MENU_KEYS = USER_MENU_OPTIONS.map((m) => m.key);
-export const DEFAULT_USER_MENU_KEYS = ALL_USER_MENU_KEYS.filter((k) => k !== 'utkpl_sop');
+export const DEFAULT_USER_MENU_KEYS = ALL_USER_MENU_KEYS.filter((k) => k !== 'utkpl_sop' && k !== 'eesb');
 
 export const SOP_COLOR_THEMES = {
   brand: { icon: 'bg-brand-50 text-brand-600 ring-brand-200', bar: 'bg-brand-500', hover: 'hover:border-brand-300', dot: 'bg-brand-500', label: 'Blue' },
@@ -72,7 +73,7 @@ export const SOP_COLOR_THEMES = {
 export const hasMenu = (user, key) => {
   if (!user) return false;
   if (user.role === 'admin') return true;
-  if (!Array.isArray(user.allowedMenus)) return key !== 'utkpl_sop'; // opt-in for UTKPL SOP
+  if (!Array.isArray(user.allowedMenus)) return !['utkpl_sop', 'eesb'].includes(key); // opt-in for UTKPL SOP & EESB
   return user.allowedMenus.includes(key);
 };
 
