@@ -5,8 +5,8 @@ const asyncHandler = require('../utils/asyncHandler');
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const str = (v) => (typeof v === 'string' ? v : '');
 const FIELDS = ['name', 'email', 'role', 'department', 'designation', 'phone', 'isActive', 'allowedMenus'];
-const { USER_MENUS } = require('../utils/constants');
-const normalizeMenus = (v) => [...new Set((Array.isArray(v) ? v : USER_MENUS).filter((m) => USER_MENUS.includes(m)))];
+const { DEFAULT_USER_MENUS, USER_MENUS } = require('../utils/constants');
+const normalizeMenus = (v) => [...new Set((Array.isArray(v) ? v : DEFAULT_USER_MENUS).filter((m) => USER_MENUS.includes(m)))];
 
 exports.list = asyncHandler(async (req, res) => {
   const q = req.query;

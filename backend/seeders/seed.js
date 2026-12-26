@@ -5,6 +5,8 @@ const mongoose = require('mongoose');
 const connectDB = require('../config/db');
 const User = require('../models/User');
 const Department = require('../models/Department');
+const SopCategory = require('../models/SopCategory');
+const { DEFAULT_SOP_BOXES } = require('../controllers/sopController');
 
 const DEPARTMENTS = ['IT', 'Maintenance', 'ACC & FIN', 'Production', 'Security', 'HR', 'Management', 'Assembly'];
 
@@ -15,6 +17,11 @@ const DEPARTMENTS = ['IT', 'Maintenance', 'ACC & FIN', 'Production', 'Security',
     for (const name of DEPARTMENTS) {
       const res = await Department.updateOne({ name }, { $setOnInsert: { name, isActive: true } }, { upsert: true });
       if (res.upsertedCount) console.log(`+ Department created: ${name}`);
+    }
+
+    for (const box of DEFAULT_SOP_BOXES) {
+      const res = await SopCategory.updateOne({ name: box.name }, { $setOnInsert: { ...box, isActive: true } }, { upsert: true });
+      if (res.upsertedCount) console.log(`+ SOP box created: ${box.name}`);
     }
 
     const username = (process.env.ADMIN_USERNAME || 'Admin').toLowerCase();

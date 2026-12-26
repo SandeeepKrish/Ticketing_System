@@ -17,12 +17,20 @@ import DepartmentTickets from './pages/user/DepartmentTickets';
 import Profile from './pages/user/Profile';
 import TicketDetail from './pages/TicketDetail';
 import ContactUs from './pages/ContactUs';
+import UtkplSop from './pages/UtkplSop';
+import SopViewer from './pages/user/SopViewer';
+import SopFullView from './pages/SopFullView';
 
 const Home = () => {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!user) return <Navigate to="/login" replace />;
   return <Navigate to={firstAllowedUserRoute(user) || '/no-access'} replace />;
+};
+
+const SopEntry = () => {
+  const { user } = useAuth();
+  return user?.role === 'admin' ? <UtkplSop /> : <SopViewer />;
 };
 
 const NoAccess = () => (
@@ -44,9 +52,16 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Home />} />
       <Route element={<ProtectedRoute />}>
+        <Route element={<ProtectedRoute menu="utkpl_sop" />}>
+          <Route path="/sop/view/:docId" element={<SopFullView />} />
+        </Route>
         <Route element={<DashboardLayout />}>
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/tickets/:id" element={<TicketDetail />} />
+          <Route element={<ProtectedRoute menu="utkpl_sop" />}>
+            <Route path="/sop" element={<SopEntry />} />
+            <Route path="/sop/:categoryId" element={<SopViewer />} />
+          </Route>
           <Route element={<ProtectedRoute roles={['admin']} />}>
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/tickets" element={<AllTickets />} />

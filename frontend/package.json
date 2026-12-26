@@ -10,10 +10,13 @@
   },
   "dependencies": {
     "axios": "^1.7.7",
+    "dompurify": "^3.5.2",
     "lucide-react": "^0.454.0",
+    "mammoth": "^1.13.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^7.18.8",
+    "read-excel-file": "^9.3.32",
     "recharts": "^2.12.7",
     "sonner": "^1.5.0"
   },

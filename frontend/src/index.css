@@ -60,4 +60,15 @@
 .animate-bot-float {
   animation: botFloat 3.2s ease-in-out infinite;
 }
+.sop-docx-content h1 { @apply mb-3 mt-5 text-2xl font-bold text-slate-900 first:mt-0; }
+.sop-docx-content h2 { @apply mb-2 mt-4 text-xl font-semibold text-slate-900; }
+.sop-docx-content h3 { @apply mb-2 mt-3 text-lg font-semibold text-slate-800; }
+.sop-docx-content p { @apply my-2; }
+.sop-docx-content ul { @apply my-2 list-disc space-y-1 pl-6; }
+.sop-docx-content ol { @apply my-2 list-decimal space-y-1 pl-6; }
+.sop-docx-content table { @apply my-4 w-full border-collapse text-xs; }
+.sop-docx-content th, .sop-docx-content td { @apply border border-slate-300 px-3 py-2 text-left align-top; }
+.sop-docx-content th { @apply bg-slate-100 font-semibold; }
+.sop-docx-content img { @apply my-3 max-w-full rounded-lg border border-slate-200; }
+.sop-docx-content strong { @apply font-semibold text-slate-900; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

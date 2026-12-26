@@ -3,10 +3,10 @@ import { KeyRound, Pencil, Plus, Power, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import api, { errMsg } from '../../services/api';
 import { ConfirmDialog, Empty, Field, Loading, Modal, PageHeader, Spinner } from '../../components/ui';
-import { ALL_USER_MENU_KEYS, USER_MENU_OPTIONS } from '../../utils/constants';
+import { ALL_USER_MENU_KEYS, DEFAULT_USER_MENU_KEYS, USER_MENU_OPTIONS } from '../../utils/constants';
 import { fmtDate, initials } from '../../utils/format';
 
-const BLANK = { name: '', username: '', email: '', password: '', role: 'user', department: '', designation: '', phone: '', allowedMenus: [...ALL_USER_MENU_KEYS] };
+const BLANK = { name: '', username: '', email: '', password: '', role: 'user', department: '', designation: '', phone: '', allowedMenus: [...DEFAULT_USER_MENU_KEYS] };
 
 function UserForm({ open, onClose, user, departments, onSaved }) {
   const edit = !!user;
@@ -28,9 +28,9 @@ function UserForm({ open, onClose, user, departments, onSaved }) {
             department: user.department?._id || '',
             designation: user.designation || '',
             phone: user.phone || '',
-            allowedMenus: Array.isArray(user.allowedMenus) ? [...user.allowedMenus] : [...ALL_USER_MENU_KEYS],
+            allowedMenus: Array.isArray(user.allowedMenus) ? [...user.allowedMenus] : [...DEFAULT_USER_MENU_KEYS],
           }
-        : { ...BLANK, allowedMenus: [...ALL_USER_MENU_KEYS] }
+        : { ...BLANK, allowedMenus: [...DEFAULT_USER_MENU_KEYS] }
     );
   }, [open, user]);
 
